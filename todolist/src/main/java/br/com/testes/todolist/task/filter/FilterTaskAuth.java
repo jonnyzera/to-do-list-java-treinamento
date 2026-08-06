@@ -19,9 +19,10 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class FilterTaskAuth extends OncePerRequestFilter {
 
-    private final TaskController taskController;
     @Autowired
     private UserRepository userRepository;
+
+    private final TaskController taskController;
 
     FilterTaskAuth(TaskController taskController) {
         this.taskController = taskController;
@@ -31,7 +32,12 @@ public class FilterTaskAuth extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
-                // Autenticação e autorização do usuário
+                var servletPath = request.getServletPath();
+
+                // Garante que intercepta qualquer requisição que começe com /tasks
+                if(servletPath.equals("/tasks")){
+
+                // Obtém o cabeçalho Authorization da requisição
                 var authorization = request.getHeader("Authorization");
                   
 
@@ -44,19 +50,29 @@ public class FilterTaskAuth extends OncePerRequestFilter {
                 String[] credentials = autoString.split(":");
                 String username = credentials[0];
                 String password = credentials[1];
-
-                System.out.println(username);
-                System.out.println(password);
                 
                 // Validar usuário
                 var user = this.userRepository.findByUsername(username);
                 if (user == null) {
+                
                 // Se o usuário não existe, retorna 401 e encerra a requisição
                 response.sendError(401);
                 } else {
-                    BCrypt.verifyer().verify(autoDecode, null)
+
+                    // Validar senha
+                    var passwordVerify = BCrypt.verifyer().verify(password.toCharArray(), user.getPassword());
+                    if(passwordVerify.verified){    
+                    // Adiciona o id do usuário no atributo da requisição
+                    request.setAttribute("idUser", user.getId());
+                    filterChain.doFilter(request, response);
+                    }else{
+                        
+                        // Se a senha não é válida, retorna 401 e encerra a requisição
+                        response.sendError(401, "Senha inválida");
+                    }
+                    }
+                } else{
                     filterChain.doFilter(request, response);
                 }
     }
-
 }

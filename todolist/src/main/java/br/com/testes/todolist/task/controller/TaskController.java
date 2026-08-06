@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.testes.todolist.task.model.TaskModel;
 import br.com.testes.todolist.task.repository.TaskRepository;
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 @RequestMapping("/tasks")
@@ -19,9 +20,9 @@ public class TaskController {
     }
 
     @PostMapping("/")
-    public TaskModel createTask(@RequestBody TaskModel taskModel){
+    public TaskModel createTask(@RequestBody TaskModel taskModel, HttpServletRequest request){
 
-        System.out.println("Chegou no controller");
+        System.out.println("Chegou no controller" + request.getAttribute("idUser"));
         
         // Gerar uma tarefa no banco de dados
         var task = this.taskRepository.save(taskModel);
